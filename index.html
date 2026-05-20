@@ -1,0 +1,1155 @@
+cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelmetVision — Detection Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+</head>
+
+<body>
+
+  <!-- Background layers -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="alert" aria-live="polite">
+    <span class="toast-icon">⚠</span>
+    <span id="toast-message">Error message here</span>
+  </div>
+
+  <!-- Fullscreen overlay -->
+  <div class="fullscreen-overlay" id="fullscreen-overlay" style="display:none;">
+    <button class="fullscreen-close" id="fullscreen-close">✕</button>
+    <img id="fullscreen-img" src="" alt="Fullscreen result" />
+  </div>
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <a href="index.html" class="brand-logo">
+        <div class="brand-icon-wrap">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+            <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2" />
+            <circle cx="20" cy="20" r="3" fill="currentColor" />
+            <line x1="20" y1="4" x2="20" y2="10" stroke="currentColor" stroke-width="2" />
+            <line x1="20" y1="30" x2="20" y2="36" stroke="currentColor" stroke-width="2" />
+            <line x1="4" y1="20" x2="10" y2="20" stroke="currentColor" stroke-width="2" />
+            <line x1="30" y1="20" x2="36" y2="20" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          HelmetVision
+          <span>Detection System</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="sidebar-section-label">Navigation</div>
+    <ul class="sidebar-nav">
+      <li>
+        <a href="index.html" class="active">
+          <span class="nav-icon">🛡️</span> Dashboard
+        </a>
+      </li>
+      <li>
+        <a href="#image-tab" id="nav-image">
+          <span class="nav-icon">🖼️</span> Image Detection
+        </a>
+      </li>
+      <li>
+        <a href="#video-tab" id="nav-video">
+          <span class="nav-icon">🎬</span> Video Processing
+        </a>
+      </li>
+      <li>
+        <a href="#webcam-tab" id="nav-webcam">
+          <span class="nav-icon">📷</span> Live Webcam
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section-label">Project</div>
+    <ul class="sidebar-nav">
+      <li>
+        <a href="#about-section">
+          <span class="nav-icon">⚙️</span> About
+        </a>
+      </li>
+      <li>
+        <a href="#contact">
+          <span class="nav-icon">✉️</span> Contact
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener">
+          <span class="nav-icon">⭐</span> GitHub
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-user">
+      <div class="user-avatar">MT</div>
+      <div class="user-info">
+        <div class="user-name">M. Talha</div>
+        <div class="user-role">Developer · YOLOv8</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ APP BODY ════════════════════════════════════════════════ -->
+  <div class="app-body">
+
+    <!-- Top Bar -->
+    <nav class="navbar">
+      <div class="nav-inner">
+        <div class="topbar-title">Helmet Detection Dashboard</div>
+        <span id="api-status">Connecting to backend…</span>
+      </div>
+    </nav>
+
+    <!-- ═══ MAIN ══════════════════════════════════════════════════════ -->
+    <main class="page-content">
+
+      <!-- ── Hero / Page Header ──────────────────────────────────────── -->
+      <section class="page-hero fade-in">
+        <div class="hero-tag">Real-Time AI Inference</div>
+        <h1 class="hero-title">
+          Helmet <span class="highlight">Vision</span>
+        </h1>
+        <p class="hero-subtitle">
+          YOLOv8-based safety compliance detection for construction and industrial environments.
+          Upload images, videos, or use your webcam for live detection.
+        </p>
+      </section>
+
+      <!-- ── Stats Grid ──────────────────────────────────────────────── -->
+      <div class="stats-grid fade-in" style="animation-delay:0.05s;">
+        <div class="stat-card">
+          <div class="stat-label">Total Scans</div>
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Today's Scans</div>
+          <div class="stat-value" id="stat-today">0</div>
+          <div class="stat-sub">Since midnight</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Detections</div>
+          <div class="stat-value" id="stat-detections">0</div>
+          <div class="stat-sub">Helmets found</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Detection Rate</div>
+          <div class="stat-value" id="stat-rate">0%</div>
+          <div class="stat-sub">Accuracy metric</div>
+        </div>
+      </div>
+
+      <!-- ── Feature Cards ──────────────────────────────────────────── -->
+      <div class="feature-grid fade-in" style="animation-delay:0.1s; margin-bottom:28px;">
+
+        <div class="feature-card news-card" style="cursor:pointer;" onclick="scrollToTab('image')">
+          <span class="feature-icon">🖼️</span>
+          <div class="feature-title">Image Analysis</div>
+          <p class="feature-desc">
+            Upload images in JPG, PNG, WEBP, or GIF format. YOLOv8 will check helmet compliance
+            and generate an annotated image with bounding boxes and confidence scores.
+          </p>
+          <div class="feature-btn">Run Image Detection →</div>
+        </div>
+
+        <div class="feature-card url-card" style="cursor:pointer;" onclick="scrollToTab('video')">
+          <span class="feature-icon">🎬</span>
+          <div class="feature-title">Video Processing</div>
+          <p class="feature-desc">
+            Upload videos in MP4, WEBM, AVI, or MOV formats. Every frame will be
+            processed using YOLOv8, and you can download the annotated video.
+          </p>
+          <div class="feature-btn">Process Video →</div>
+        </div>
+
+        <div class="feature-card" style="cursor:pointer;" onclick="scrollToTab('webcam')">
+          <span class="feature-icon">📷</span>
+          <div class="feature-title">Webcam Capture</div>
+          <p class="feature-desc">
+            Activate your camera to monitor a live video stream. Take photos at any time
+            for instant AI-powered helmet detection results.
+          </p>
+          <div class="feature-btn">Live Detection →</div>
+        </div>
+
+      </div>
+
+      <!-- ── About Section ────────────────────────────────────────────── -->
+      <div id="about-section" class="card fade-in" style="margin-bottom:28px; scroll-margin-top:90px; animation-delay:0.15s;">
+        <div class="card-header">
+          <div class="card-icon icon-blue">⚙️</div>
+          <span class="card-title">About This Project</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:28px;">
+          <div>
+            <p style="font-size:0.875rem; line-height:1.75; color:var(--text-secondary); margin-bottom:14px;">
+              <strong style="color:var(--text-primary);">HelmetVision</strong> is an end-to-end AI safety detection system
+              designed for actual construction and industrial settings. The system utilizes
+              <span style="color:var(--brown-mid); font-family:var(--font-mono);">Ultralytics YOLOv8</span>
+              — the latest in single-stage object detectors — to detect if
+              the worker is wearing a helmet in real-time with less than one-second delay.
+            </p>
+            <p style="font-size:0.875rem; line-height:1.75; color:var(--text-secondary);">
+              Three input modes are available: static images for spot checks,
+              video files for batch audits, and webcam streams for real-time surveillance.
+              All outputs include annotated bounding boxes with confidence scores.
+            </p>
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.12em;color:var(--text-muted);text-transform:uppercase;margin-bottom:12px;">
+              Technical Stack</div>
+            <div style="display:flex;flex-direction:column;gap:0;">
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;border-bottom:1px solid var(--border);">
+                <span style="color:var(--sage);">▸</span> YOLOv8 (Ultralytics) — Detection Model</div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;border-bottom:1px solid var(--border);">
+                <span style="color:var(--sage);">▸</span> OpenCV — Frame Processing</div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;border-bottom:1px solid var(--border);">
+                <span style="color:var(--sage);">▸</span> Python 3.10 — Backend Runtime</div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;border-bottom:1px solid var(--border);">
+                <span style="color:var(--sage);">▸</span> HTML + CSS + JS — Frontend</div>
+              <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;">
+                <span style="color:var(--sage);">▸</span> CSS Animations — UI Effects</div>
+            </div>
+            <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener noreferrer"
+              style="display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;background:var(--bg-card-2);border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font-body);font-size:0.78rem;color:var(--text-secondary);text-decoration:none;transition:all 0.2s;font-weight:500;"
+              onmouseover="this.style.background='var(--cream-deep)'"
+              onmouseout="this.style.background='var(--bg-card-2)'">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z" />
+              </svg>
+              ⭐ Star on GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ DETECTION TABS ════════════════════════════════════════ -->
+
+      <!-- ── Image Tab ─────────────────────────────────────────────── -->
+      <div id="image-tab" style="scroll-margin-top:90px; margin-bottom:36px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon icon-blue">🖼️</div>
+            <span class="card-title">Image Detection</span>
+            <span
+              style="margin-left:auto;font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);background:var(--bg-card-2);border:1px solid var(--border);padding:3px 10px;border-radius:4px;">POST
+              /upload-image</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+            <!-- Upload + Result column -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <!-- Drop zone -->
+              <div>
+                <label class="form-label">Upload Image File</label>
+                <div class="upload-zone" id="image-drop-zone" role="button" tabindex="0"
+                  aria-label="Click or drag to upload an image">
+                  <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                  <div class="upload-idle" id="image-upload-idle">
+                    <div class="upload-icon-wrap">
+                      <svg class="upload-icon" viewBox="0 0 64 64" fill="none">
+                        <rect x="8" y="16" width="48" height="36" rx="4" stroke="currentColor" stroke-width="2" />
+                        <circle cx="24" cy="29" r="5" stroke="currentColor" stroke-width="2" />
+                        <path d="M8 44l14-12 10 8 8-10 14 14" stroke="currentColor" stroke-width="2"
+                          stroke-linejoin="round" />
+                        <path d="M32 8v16M26 12l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <p class="upload-title">Drop image here</p>
+                    <p class="upload-sub">or <span class="upload-link">browse files</span></p>
+                    <p class="upload-formats">JPG · PNG · WEBP · GIF &nbsp;·&nbsp; Max 50MB</p>
+                  </div>
+                  <div class="upload-preview" id="image-preview-wrap" style="display:none">
+                    <img id="image-preview" src="" alt="Preview" />
+                    <button class="clear-btn" id="clear-image-btn" title="Remove image">✕</button>
+                    <div class="preview-filename" id="image-filename"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <button class="btn btn-primary" id="analyze-image-btn" disabled>🔍 Run Detection</button>
+                <span class="upload-hint">Max file size: 50MB</span>
+              </div>
+
+              <!-- Spinner -->
+              <div class="spinner-wrap" id="image-spinner">
+                <div class="spinner"></div>
+                <span class="spinner-msg">Running YOLOv8 inference…</span>
+              </div>
+
+              <!-- Error -->
+              <div class="error-msg" id="image-error-msg"></div>
+
+              <!-- Result Panel -->
+              <div class="result-panel" id="image-result-panel">
+                <div class="result-header">
+                  <div class="result-badge" id="image-result-label">—</div>
+                  <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted);"
+                    id="image-result-meta"></div>
+                </div>
+                <div id="image-result-container" style="margin-top:14px;"></div>
+                <div class="result-stats" id="image-result-stats" style="margin-top:12px;"></div>
+                <div style="margin-top:14px;display:flex;gap:10px;">
+                  <button class="btn"
+                    style="font-size:0.78rem;padding:9px 16px;background:var(--bg-card-2);border:1px solid var(--border-strong);color:var(--text-secondary);"
+                    id="image-download-btn">⬇ Download Result</button>
+                  <button class="btn"
+                    style="font-size:0.78rem;padding:9px 16px;background:var(--bg-card-2);border:1px solid var(--border-strong);color:var(--text-secondary);"
+                    id="image-fullscreen-btn">⤢ Fullscreen</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sidebar info -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-icon icon-blue">⚡</div>
+                  <span class="card-title">How It Works</span>
+                </div>
+                <ol style="display:flex;flex-direction:column;gap:10px;padding-left:0;list-style:none;">
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);background:rgba(153,95,47,0.1);border:1px solid rgba(153,95,47,0.2);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">01</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Image is sent via multipart/form-data to
+                      Server</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);background:rgba(153,95,47,0.1);border:1px solid rgba(153,95,47,0.2);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">02</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">YOLOv8 runs inference — detects helmets &amp;
+                      violations</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);background:rgba(153,95,47,0.1);border:1px solid rgba(153,95,47,0.2);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">03</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">OpenCV draws bounding boxes with
+                      confidence scores</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);background:rgba(153,95,47,0.1);border:1px solid rgba(153,95,47,0.2);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">04</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Annotated image returned and rendered in
+                      browser</span>
+                  </li>
+                </ol>
+              </div>
+              <div class="card" style="background:rgba(153,95,47,0.04);border-color:rgba(153,95,47,0.18);">
+                <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);margin-bottom:8px;letter-spacing:0.08em;text-transform:uppercase;">
+                  ENDPOINT</div>
+                <code
+                  style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);">POST /upload-image</code>
+                <div style="margin-top:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">
+                  Returns: image/jpeg stream</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Video Tab ──────────────────────────────────────────────── -->
+      <div id="video-tab" style="scroll-margin-top:90px; margin-bottom:36px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon icon-red">🎬</div>
+            <span class="card-title">Video Processing</span>
+            <span
+              style="margin-left:auto;font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);background:var(--bg-card-2);border:1px solid var(--border);padding:3px 10px;border-radius:4px;">POST
+              /upload-video</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div>
+                <label class="form-label">Upload Video File</label>
+                <div class="upload-zone" id="video-drop-zone" role="button" tabindex="0"
+                  aria-label="Click or drag to upload a video">
+                  <input type="file" id="video-input" accept="video/mp4,video/webm,video/avi,video/mov" hidden />
+                  <div class="upload-idle" id="video-upload-idle">
+                    <div class="upload-icon-wrap">
+                      <svg class="upload-icon" viewBox="0 0 64 64" fill="none">
+                        <rect x="4" y="14" width="40" height="28" rx="4" stroke="currentColor" stroke-width="2" />
+                        <path d="M44 24l14-8v24l-14-8V24z" stroke="currentColor" stroke-width="2"
+                          stroke-linejoin="round" />
+                        <path d="M20 28v8M16 32h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                      </svg>
+                    </div>
+                    <p class="upload-title">Drop video here</p>
+                    <p class="upload-sub">or <span class="upload-link">browse files</span></p>
+                    <p class="upload-formats">MP4 · WEBM · AVI · MOV &nbsp;·&nbsp; Large files may take a while</p>
+                  </div>
+                  <div class="upload-preview" id="video-preview-wrap" style="display:none">
+                    <video id="video-preview" controls muted></video>
+                    <button class="clear-btn" id="clear-video-btn" title="Remove video">✕</button>
+                    <div class="preview-filename" id="video-filename"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <button class="btn btn-danger" id="analyze-video-btn" disabled>▶ Process Video</button>
+                <span class="upload-hint">Processing may take several minutes</span>
+              </div>
+
+              <!-- Spinner -->
+              <div class="spinner-wrap" id="video-spinner">
+                <div class="spinner"></div>
+                <span class="spinner-msg">Processing video frames…</span>
+              </div>
+
+              <!-- Progress bar -->
+              <div id="video-progress-section" style="display:none;">
+                <div class="meter-label">
+                  <span>Processing Progress</span>
+                  <span id="video-progress-label">Uploading…</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill fill-safe" id="video-progress-fill" style="width:0%;transition:width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <!-- Error -->
+              <div class="error-msg" id="video-error-msg"></div>
+
+              <!-- Result Panel -->
+              <div class="result-panel" id="video-result-panel">
+                <div class="result-header">
+                  <div class="result-badge real" id="video-result-label">COMPLETE</div>
+                  <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted);"
+                    id="video-result-meta"></div>
+                </div>
+                <div id="video-result-container" style="margin-top:14px;"></div>
+                <div class="result-stats" id="video-result-stats" style="margin-top:12px;"></div>
+                <div style="margin-top:14px;">
+                  <button class="btn btn-primary" id="video-download-btn" style="font-size:0.78rem;">⬇ Download Processed
+                    Video</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-icon icon-red">⚙</div>
+                  <span class="card-title">Processing Pipeline</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0;">
+                  <div class="flag-item">Frame-by-frame YOLOv8 inference</div>
+                  <div class="flag-item">Bounding box annotation per frame</div>
+                  <div class="flag-item">Original audio track preserved</div>
+                  <div class="flag-item">MP4 output via OpenCV VideoWriter</div>
+                  <div class="flag-item">Download annotated result directly</div>
+                </div>
+              </div>
+              <div class="card" style="background:rgba(192,57,43,0.04);border-color:rgba(192,57,43,0.15);">
+                <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--danger);margin-bottom:8px;letter-spacing:0.08em;text-transform:uppercase;">ENDPOINT</div>
+                <code
+                  style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);">POST /upload-video</code>
+                <div style="margin-top:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">
+                  Returns: video/mp4 stream</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Webcam Tab ─────────────────────────────────────────────── -->
+      <div id="webcam-tab" style="scroll-margin-top:90px; margin-bottom:36px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon icon-gold">📷</div>
+            <span class="card-title">Webcam Live Detection</span>
+            <span
+              style="margin-left:auto;font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);background:var(--bg-card-2);border:1px solid var(--border);padding:3px 10px;border-radius:4px;">POST
+              /detect/frame</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+            <div style="display:flex;flex-direction:column;gap:16px;">
+
+              <!-- Camera feed -->
+              <div class="webcam-card">
+                <div class="webcam-wrap">
+                  <video id="webcam-feed" autoplay muted playsinline></video>
+                  <canvas id="webcam-canvas" style="display:none;"></canvas>
+                  <div class="webcam-placeholder" id="webcam-placeholder">
+                    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <circle cx="32" cy="25" r="8" stroke-width="2" />
+                      <path d="M8 52c0-13.255 10.745-24 24-24s24 10.745 24 24" />
+                    </svg>
+                    <p>Camera not active</p>
+                  </div>
+                  <div class="webcam-overlay" id="webcam-overlay">
+                    <div class="webcam-crosshair"></div>
+                  </div>
+                </div>
+                <div class="webcam-controls">
+                  <button class="btn btn-primary" id="webcam-start-btn">▶ Start Camera</button>
+                  <button class="btn" id="webcam-capture-btn" disabled
+                    style="background:var(--bg-card-2);border:1px solid var(--border-strong);color:var(--text-secondary);">📸 Capture &amp;
+                    Detect</button>
+                  <button class="btn" id="webcam-stop-btn" disabled
+                    style="background:transparent;border:1px solid rgba(192,57,43,0.3);color:var(--danger);">■ Stop</button>
+                </div>
+              </div>
+
+              <!-- Spinner -->
+              <div class="spinner-wrap" id="webcam-spinner">
+                <div class="spinner"></div>
+                <span class="spinner-msg">Detecting in captured frame…</span>
+              </div>
+
+              <!-- Error -->
+              <div class="error-msg" id="webcam-error-msg"></div>
+
+              <!-- Result Panel -->
+              <div class="result-panel" id="webcam-result-panel">
+                <div class="result-header">
+                  <div class="result-badge real" id="webcam-result-label">DETECTED</div>
+                  <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted);">Webcam capture
+                    result</div>
+                </div>
+                <div id="webcam-result-container" style="margin-top:14px;"></div>
+                <div class="result-stats" id="webcam-result-stats" style="margin-top:12px;"></div>
+              </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-icon icon-gold">⚡</div>
+                  <span class="card-title">Live Mode Guide</span>
+                </div>
+                <ol style="display:flex;flex-direction:column;gap:10px;padding-left:0;list-style:none;">
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--warning);background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.22);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">01</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Click "Start Camera" and allow browser
+                      permissions</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--warning);background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.22);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">02</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Frame your subject within the crosshair
+                      overlay</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--warning);background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.22);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">03</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Press "Capture &amp; Detect" to send the
+                      frame</span>
+                  </li>
+                  <li style="display:flex;gap:10px;align-items:flex-start;">
+                    <span
+                      style="font-family:var(--font-mono);font-size:0.68rem;color:var(--warning);background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.22);padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px;">04</span>
+                    <span style="font-size:0.83rem;color:var(--text-secondary);">Annotated result appears below the camera
+                      feed</span>
+                  </li>
+                </ol>
+              </div>
+              <div class="card" style="background:rgba(212,160,23,0.04);border-color:rgba(212,160,23,0.18);">
+                <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--warning);margin-bottom:8px;letter-spacing:0.08em;text-transform:uppercase;">ENDPOINT</div>
+                <code
+                  style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);">POST /detect/frame</code>
+                <div style="margin-top:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">Body:
+                  multipart JPEG frame</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ CONTACT ═══════════════════════════════════════════════ -->
+      <div id="contact" style="scroll-margin-top:90px; margin-bottom:48px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon icon-blue">✉️</div>
+            <span class="card-title">Get In Touch</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start;">
+
+            <!-- Contact form -->
+            <div>
+              <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7;margin-bottom:20px;">
+                Have questions about HelmetVision, want to collaborate, or need help
+                integrating the detection system into your workflow? Reach out below.
+              </p>
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                  <label class="form-label" for="contact-name">Your Name</label>
+                  <input type="text" id="contact-name" placeholder="M Talha" />
+                </div>
+                <div>
+                  <label class="form-label" for="contact-email">Email Address</label>
+                  <input type="email" id="contact-email" placeholder="talha@gmail.com" />
+                </div>
+                <div>
+                  <label class="form-label" for="contact-subject">Subject</label>
+                  <input type="text" id="contact-subject" placeholder="Bug report" />
+                </div>
+                <div>
+                  <label class="form-label" for="contact-msg">Message</label>
+                  <textarea id="contact-msg" rows="5"
+                    placeholder="Describe your question, project, or idea…"></textarea>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" id="contact-send-btn" onclick="sendContact()">✉ Send Message</button>
+                  <span id="contact-status"
+                    style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-muted);"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contact info -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-icon icon-blue">🔗</div>
+                  <span class="card-title">Connect With Me</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <a href="https://github.com/Talha-tech-web" target="_blank" rel="noopener noreferrer"
+                    class="contact-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z" />
+                    </svg>
+                    <span>GitHub: Talha-tech-web</span>
+                  </a>
+                  <a href="mailto:muhammadtalhajameel475@gmail.com" class="contact-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="M2 8l10 6 10-6" />
+                    </svg>
+                    <span>muhammadtalhajameel475@gmail.com</span>
+                  </a>
+                  <a href="https://www.linkedin.com/in/talha-9ba85627b" target="_blank" rel="noopener noreferrer"
+                    class="contact-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                    </svg>
+                    <span>LinkedIn Profile</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="card" style="background:rgba(153,95,47,0.04);border-color:rgba(153,95,47,0.18);">
+                <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--brown-mid);margin-bottom:8px;letter-spacing:0.08em;text-transform:uppercase;">OPEN
+                  SOURCE</div>
+                <p style="font-size:0.83rem;color:var(--text-secondary);line-height:1.6;">
+                  HelmetVision is open source. Star the repo, fork it, or raise an issue on GitHub.
+                </p>
+                <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener noreferrer"
+                  style="display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-family:var(--font-mono);font-size:0.75rem;color:var(--brown-mid);text-decoration:none;">
+                  ⭐ Star on GitHub →
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ═══ FOOTER ════════════════════════════════════════════════════ -->
+    <footer class="footer">
+      HelmetVision &nbsp;·&nbsp; Helmet Detection Platform &nbsp;·&nbsp;
+      <span style="color:var(--brown-mid);">localhost:8000</span> &nbsp;·&nbsp;
+      <a href="https://github.com/Talha-tech-web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </footer>
+
+  </div><!-- /.app-body -->
+
+  <script src="script.js"></script>
+  <script>
+      //  HelmetVision — Frontend Logic
+
+    const API_BASE = 'http://localhost:8000';
+    const ENDPOINTS = {
+      image:  `${API_BASE}/detect/image`,
+      video:  `${API_BASE}/detect/video`,
+      webcam: `${API_BASE}/detect/frame`,
+    };
+
+    // ── App Init ──────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      setupImageUpload();
+      setupVideoUpload();
+      setupWebcam();
+      checkAPI();
+      initStats();
+
+      const overlay = document.getElementById('fullscreen-overlay');
+      overlay.addEventListener('click', e => { if (e.target === overlay) overlay.style.display = 'none'; });
+      document.getElementById('fullscreen-close').addEventListener('click', () => { overlay.style.display = 'none'; });
+    });
+
+    // ── API status check ──────────────────────────────────────────
+    async function checkAPI() {
+      const el = document.getElementById('api-status');
+      try {
+        const res  = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(4000) });
+        const data = await res.json().catch(() => null);
+        if (res.ok) {
+          el.innerHTML = `<span class="live-dot" style="background:var(--success)"></span> API Online &mdash; ${data?.model_ready ? 'YOLOv8 Loaded' : 'Model Loading&hellip;'}`;
+          el.style.color = 'var(--text-secondary)';
+        } else throw new Error();
+      } catch {
+        el.innerHTML = `<span class="live-dot" style="background:var(--danger)"></span> API Offline &mdash; Start server on port 8000`;
+        el.style.color = 'var(--danger)';
+      }
+    }
+
+    // ── Stats ─────────────────────────────────────────────────────
+    function initStats() {
+      const saved = JSON.parse(localStorage.getItem('hv_stats') || '{"total":0,"today":0,"todayDate":"","detections":0}');
+      const today = new Date().toDateString();
+      if (saved.todayDate !== today) { saved.today = 0; saved.todayDate = today; }
+      window._hvStats = saved;
+      renderStats();
+    }
+
+    function renderStats() {
+      const s = window._hvStats;
+      document.getElementById('stat-total').textContent      = s.total;
+      document.getElementById('stat-today').textContent      = s.today;
+      document.getElementById('stat-detections').textContent = s.detections;
+      document.getElementById('stat-rate').textContent       = s.total ? Math.round(s.detections / s.total * 100) + '%' : '0%';
+    }
+
+    function incrementStats(detected) {
+      const s = window._hvStats;
+      s.total++; s.today++;
+      if (detected) s.detections++;
+      localStorage.setItem('hv_stats', JSON.stringify(s));
+      renderStats();
+    }
+
+    // ── Smooth scroll ─────────────────────────────────────────────
+    function scrollToTab(tab) {
+      const target = document.getElementById(tab + '-tab');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    //  IMAGE DETECTION
+    let imageFile = null;
+
+    function setupImageUpload() {
+      const dropZone  = document.getElementById('image-drop-zone');
+      const fileInput = document.getElementById('image-input');
+      const clearBtn  = document.getElementById('clear-image-btn');
+
+      // Don't open file picker when clicking the clear button
+      dropZone.addEventListener('click', e => {
+        if (!e.target.closest('#clear-image-btn')) fileInput.click();
+      });
+
+      // Drag-and-drop
+      dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault(); dropZone.classList.remove('drag-over');
+        const f = e.dataTransfer.files[0];
+        if (f && f.type.startsWith('image/')) setImageFile(f);
+      });
+
+      fileInput.onchange = () => { if (fileInput.files[0]) setImageFile(fileInput.files[0]); };
+
+      clearBtn.onclick = e => {
+        e.stopPropagation();
+        imageFile = null; fileInput.value = '';
+        document.getElementById('image-preview').src = '';
+        document.getElementById('image-upload-idle').style.display   = 'flex';
+        document.getElementById('image-preview-wrap').style.display  = 'none';
+        document.getElementById('analyze-image-btn').disabled        = true;
+        document.getElementById('image-result-panel').classList.remove('show');
+        document.getElementById('image-error-msg').style.display     = 'none';
+      };
+
+      document.getElementById('analyze-image-btn').onclick    = runImageDetection;
+      document.getElementById('image-download-btn').onclick   = () => downloadMedia('image-result-img', 'helmet_result.jpg');
+      document.getElementById('image-fullscreen-btn').onclick = () => openFullscreen(document.getElementById('image-result-img')?.src);
+    }
+
+    function setImageFile(file) {
+      imageFile = file;
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById('image-preview').src = e.target.result; };
+      reader.readAsDataURL(file);
+      document.getElementById('image-upload-idle').style.display  = 'none';
+      document.getElementById('image-preview-wrap').style.display = 'flex';
+      document.getElementById('image-filename').textContent       = `${file.name}  (${formatFileSize(file.size)})`;
+      document.getElementById('analyze-image-btn').disabled       = false;
+      document.getElementById('image-error-msg').style.display    = 'none';
+    }
+
+    async function runImageDetection() {
+      if (!imageFile) return;
+      const btn     = document.getElementById('analyze-image-btn');
+      const spinner = document.getElementById('image-spinner');
+      const panel   = document.getElementById('image-result-panel');
+      const errorEl = document.getElementById('image-error-msg');
+
+      btn.disabled = true;
+      errorEl.style.display = 'none';
+      spinner.classList.add('show');
+      panel.classList.remove('show');
+
+      const form = new FormData();
+      form.append('file', imageFile);
+
+      try {
+        const res = await fetch(ENDPOINTS.image, { method: 'POST', body: form });
+        if (!res.ok) {
+          let msg;
+          try { msg = (await res.json()).error; } catch { msg = await res.text(); }
+          throw new Error(msg || `Server error ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        const url  = URL.createObjectURL(blob);
+        document.getElementById('image-result-container').innerHTML =
+          `<img id="image-result-img" src="${url}" style="width:100%;border-radius:6px;border:1px solid var(--border);">`;
+
+        document.getElementById('image-result-meta').textContent = imageFile.name;
+        document.getElementById('image-result-label').textContent = 'DETECTED';
+        document.getElementById('image-result-stats').innerHTML = buildStatsBadges([
+          { label: 'File',  value: imageFile.name },
+          { label: 'Size',  value: formatFileSize(imageFile.size) },
+          { label: 'Model', value: 'YOLOv8' }
+        ]);
+
+        panel.classList.add('show');
+        incrementStats(true);
+        showToast('Detection complete!', 'success');
+      } catch (err) {
+        errorEl.textContent = `Warning: ${err.message}`;
+        errorEl.style.display = 'block';
+        incrementStats(false);
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.remove('show');
+      }
+    }
+
+    //  VIDEO DETECTION
+    let videoFile = null;
+
+    function setupVideoUpload() {
+      const dropZone  = document.getElementById('video-drop-zone');
+      const fileInput = document.getElementById('video-input');
+      const clearBtn  = document.getElementById('clear-video-btn');
+
+      dropZone.addEventListener('click', e => {
+        if (!e.target.closest('#clear-video-btn')) fileInput.click();
+      });
+
+      dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault(); dropZone.classList.remove('drag-over');
+        const f = e.dataTransfer.files[0];
+        if (f && f.type.startsWith('video/')) setVideoFile(f);
+      });
+
+      fileInput.onchange = () => { if (fileInput.files[0]) setVideoFile(fileInput.files[0]); };
+
+      clearBtn.onclick = e => {
+        e.stopPropagation();
+        videoFile = null; fileInput.value = '';
+        document.getElementById('video-preview').src = '';
+        document.getElementById('video-upload-idle').style.display  = 'flex';
+        document.getElementById('video-preview-wrap').style.display = 'none';
+        document.getElementById('analyze-video-btn').disabled       = true;
+        document.getElementById('video-result-panel').classList.remove('show');
+        document.getElementById('video-error-msg').style.display    = 'none';
+      };
+
+      document.getElementById('analyze-video-btn').onclick  = runVideoDetection;
+      document.getElementById('video-download-btn').onclick = () => downloadMedia('video-result-video', 'helmet_result.mp4');
+    }
+
+    function setVideoFile(file) {
+      videoFile = file;
+      document.getElementById('video-preview').src = URL.createObjectURL(file);
+      document.getElementById('video-upload-idle').style.display  = 'none';
+      document.getElementById('video-preview-wrap').style.display = 'flex';
+      document.getElementById('video-filename').textContent       = `${file.name}  (${formatFileSize(file.size)})`;
+      document.getElementById('analyze-video-btn').disabled       = false;
+      document.getElementById('video-error-msg').style.display    = 'none';
+    }
+
+    function runVideoDetection() {
+      if (!videoFile) return;
+      const btn      = document.getElementById('analyze-video-btn');
+      const spinner  = document.getElementById('video-spinner');
+      const progSec  = document.getElementById('video-progress-section');
+      const progFill = document.getElementById('video-progress-fill');
+      const progLbl  = document.getElementById('video-progress-label');
+      const errorEl  = document.getElementById('video-error-msg');
+      const panel    = document.getElementById('video-result-panel');
+
+      btn.disabled = true;
+      spinner.classList.add('show');
+      progSec.style.display = 'block';
+      errorEl.style.display = 'none';
+      panel.classList.remove('show');
+      progFill.style.width = '0%';
+
+      const xhr  = new XMLHttpRequest();
+      const form = new FormData();
+      form.append('file', videoFile);
+
+      // Upload progress 0 -> 50%
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 50);
+          progFill.style.width = pct + '%';
+          progLbl.textContent  = `Uploading... ${pct * 2}%`;
+        }
+      };
+
+      xhr.upload.onload = () => {
+        progFill.style.width = '50%';
+        progLbl.textContent  = 'Processing video (AI inference)...';
+        let pct = 50;
+        xhr._timer = setInterval(() => {
+          if (pct < 95) { pct += 0.3; progFill.style.width = pct.toFixed(1) + '%'; }
+        }, 300);
+      };
+
+      xhr.onload = () => {
+        clearInterval(xhr._timer);
+        progFill.style.width = '100%';
+        progLbl.textContent  = 'Complete!';
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const blob = new Blob([xhr.response], { type: 'video/mp4' });
+          const url  = URL.createObjectURL(blob);
+          document.getElementById('video-result-container').innerHTML =
+            `<video id="video-result-video" src="${url}" controls style="width:100%;border-radius:6px;border:1px solid var(--border);"></video>`;
+
+          document.getElementById('video-result-stats').innerHTML = buildStatsBadges([
+            { label: 'File',  value: videoFile.name },
+            { label: 'Size',  value: formatFileSize(videoFile.size) },
+            { label: 'Model', value: 'YOLOv8' }
+          ]);
+          panel.classList.add('show');
+          incrementStats(true);
+          showToast('Video processed successfully!', 'success');
+        } else {
+          let msg = `Server error ${xhr.status}`;
+          try { const j = JSON.parse(xhr.responseText); msg = j.error || msg; } catch { msg = xhr.responseText || msg; }
+          errorEl.textContent = `Warning: ${msg}`;
+          errorEl.style.display = 'block';
+          incrementStats(false);
+          showToast(msg, 'error');
+        }
+        btn.disabled = false;
+        spinner.classList.remove('show');
+        setTimeout(() => { progSec.style.display = 'none'; }, 3000);
+      };
+
+      xhr.onerror = () => {
+        clearInterval(xhr._timer);
+        const msg = 'Network error - is the backend server running on port 8000?';
+        errorEl.textContent = `Warning: ${msg}`;
+        errorEl.style.display = 'block';
+        incrementStats(false);
+        showToast(msg, 'error');
+        btn.disabled = false; spinner.classList.remove('show'); progSec.style.display = 'none';
+      };
+
+      xhr.ontimeout = () => {
+        clearInterval(xhr._timer);
+        const msg = 'Request timed out. Video may be too large or server is busy.';
+        errorEl.textContent = `Warning: ${msg}`;
+        errorEl.style.display = 'block';
+        incrementStats(false);
+        showToast(msg, 'error');
+        btn.disabled = false; spinner.classList.remove('show'); progSec.style.display = 'none';
+      };
+
+      xhr.responseType = 'arraybuffer';
+      xhr.timeout      = 1200000;   // 20 minutes
+      xhr.open('POST', ENDPOINTS.video, true);
+      xhr.send(form);
+    }
+
+    //  WEBCAM DETECTION
+    let webcamStream = null;
+
+    async function startWebcam() {
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const feed = document.getElementById('webcam-feed');
+        feed.srcObject = webcamStream;
+        feed.classList.add('active');
+        document.getElementById('webcam-placeholder').style.display = 'none';
+        document.getElementById('webcam-overlay').classList.add('active');
+        document.getElementById('webcam-start-btn').disabled   = true;
+        document.getElementById('webcam-stop-btn').disabled    = false;
+        document.getElementById('webcam-capture-btn').disabled = false;
+      } catch (err) {
+        showToast('Camera access denied. Please allow camera permissions.', 'error');
+      }
+    }
+
+    function stopWebcam() {
+      if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+      const feed = document.getElementById('webcam-feed');
+      feed.srcObject = null;
+      feed.classList.remove('active');
+      document.getElementById('webcam-placeholder').style.display = 'flex';
+      document.getElementById('webcam-overlay').classList.remove('active');
+      document.getElementById('webcam-start-btn').disabled   = false;
+      document.getElementById('webcam-stop-btn').disabled    = true;
+      document.getElementById('webcam-capture-btn').disabled = true;
+    }
+
+    async function captureAndDetect() {
+      const feed   = document.getElementById('webcam-feed');
+      const canvas = document.getElementById('webcam-canvas');
+      if (!webcamStream || !feed.videoWidth) return;
+
+      canvas.width  = feed.videoWidth;
+      canvas.height = feed.videoHeight;
+      canvas.getContext('2d').drawImage(feed, 0, 0);
+
+      const spinner = document.getElementById('webcam-spinner');
+      const panel   = document.getElementById('webcam-result-panel');
+      const errorEl = document.getElementById('webcam-error-msg');
+
+      spinner.classList.add('show');
+      panel.classList.remove('show');
+      errorEl.style.display = 'none';
+
+      // quality=0.95 gives OpenCV reliable JPEG to decode
+      canvas.toBlob(async blob => {
+        const form = new FormData();
+        form.append('file', new File([blob], 'capture.jpg', { type: 'image/jpeg' }));
+
+        try {
+          const res = await fetch(ENDPOINTS.webcam, { method: 'POST', body: form });
+
+          // Check HTTP error BEFORE treating response as an image
+          if (!res.ok) {
+            let msg;
+            try { msg = (await res.clone().json()).error; } catch { msg = await res.text(); }
+            throw new Error(msg || `Server error ${res.status}`);
+          }
+
+          const resultBlob = await res.blob();
+
+          // Make sure server actually returned an image
+          if (!resultBlob.type.startsWith('image/')) {
+            throw new Error('Server returned unexpected data. Check backend logs.');
+          }
+
+          const url = URL.createObjectURL(resultBlob);
+          document.getElementById('webcam-result-container').innerHTML =
+            `<img src="${url}" alt="Detection result"
+                  style="width:100%;border-radius:6px;border:1px solid var(--border);"
+                  onerror="this.parentElement.innerHTML='<p style=color:red;padding:12px>Could not render image.</p>'">`;
+
+          document.getElementById('webcam-result-stats').innerHTML = buildStatsBadges([
+            { label: 'Source',     value: 'Webcam capture' },
+            { label: 'Resolution', value: `${canvas.width}x${canvas.height}` },
+            { label: 'Model',      value: 'YOLOv8' },
+            { label: 'Size',       value: formatFileSize(resultBlob.size) }
+          ]);
+
+          panel.classList.add('show');
+          incrementStats(true);
+          showToast('Detection complete!', 'success');
+
+        } catch (err) {
+          errorEl.textContent   = `Warning: ${err.message}`;
+          errorEl.style.display = 'block';
+          incrementStats(false);
+          showToast('Webcam detection failed: ' + err.message, 'error');
+        } finally {
+          spinner.classList.remove('show');
+        }
+      }, 'image/jpeg', 0.95);
+    }
+
+    function setupWebcam() {
+      document.getElementById('webcam-start-btn').onclick   = startWebcam;
+      document.getElementById('webcam-stop-btn').onclick    = stopWebcam;
+      document.getElementById('webcam-capture-btn').onclick = captureAndDetect;
+    }
+
+    //  UTILITIES
+    function sendContact() {
+      const name    = document.getElementById('contact-name').value;
+      const email   = document.getElementById('contact-email').value;
+      const msg     = document.getElementById('contact-msg').value;
+      const status  = document.getElementById('contact-status');
+      if (!name || !email || !msg) {
+        status.textContent = 'Warning: Please fill in all fields.';
+        status.style.color = 'var(--danger)';
+        return;
+      }
+      status.textContent = 'Message ready! Opening email client...';
+      status.style.color = 'var(--success)';
+      window.location.href = `mailto:muhammadtalhajameel475@gmail.com?subject=HelmetVision&body=Name: ${name}%0D%0AEmail: ${email}%0D%0A%0D%0A${msg}`;
+    }
+
+    function buildStatsBadges(pairs) {
+      return pairs.map(p =>
+        `<span class="stat-item"><span class="stat-label">${p.label}:</span><span class="stat-value">${p.value}</span></span>`
+      ).join('');
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function showToast(msg, type = 'error') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.className = `toast show ${type === 'success' ? 'toast-success' : ''}`;
+      setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function openFullscreen(src) {
+      if (!src) return;
+      document.getElementById('fullscreen-img').src = src;
+      document.getElementById('fullscreen-overlay').style.display = 'flex';
+    }
+
+    function downloadMedia(id, name) {
+      const el = document.getElementById(id);
+      if (!el || !el.src) return;
+      const a = document.createElement('a'); a.href = el.src; a.download = name; a.click();
+    }
+  </script>
+</body>
+
+</html>
