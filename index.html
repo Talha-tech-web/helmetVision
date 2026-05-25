@@ -1,4 +1,4 @@
-cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -31,7 +31,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
     <img id="fullscreen-img" src="" alt="Fullscreen result" />
   </div>
 
-  <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════ -->
+  <!-- ═══ SIDEBAR  -->
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="index.html" class="brand-logo">
@@ -92,7 +92,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
         </a>
       </li>
       <li>
-        <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener">
+        <a href="https://github.com/Talha-tech-web/helmat-track---computer-vision-project" target="_blank" rel="noopener">
           <span class="nav-icon">⭐</span> GitHub
         </a>
       </li>
@@ -228,7 +228,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
               <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);padding:6px 0;">
                 <span style="color:var(--sage);">▸</span> CSS Animations — UI Effects</div>
             </div>
-            <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/Talha-tech-web/helmat-track---computer-vision-project" target="_blank" rel="noopener noreferrer"
               style="display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;background:var(--bg-card-2);border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font-body);font-size:0.78rem;color:var(--text-secondary);text-decoration:none;transition:all 0.2s;font-weight:500;"
               onmouseover="this.style.background='var(--cream-deep)'"
               onmouseout="this.style.background='var(--bg-card-2)'">
@@ -662,7 +662,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
                 <p style="font-size:0.83rem;color:var(--text-secondary);line-height:1.6;">
                   HelmetVision is open source. Star the repo, fork it, or raise an issue on GitHub.
                 </p>
-                <a href="https://github.com/Talha-tech-web/helmetVision.git" target="_blank" rel="noopener noreferrer"
+                <a href="https://github.com/Talha-tech-web" target="_blank" rel="noopener noreferrer"
                   style="display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-family:var(--font-mono);font-size:0.75rem;color:var(--brown-mid);text-decoration:none;">
                   ⭐ Star on GitHub →
                 </a>
@@ -685,7 +685,9 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
 
   <script src="script.js"></script>
   <script>
-      //  HelmetVision — Frontend Logic
+    /* ============================================================
+       HelmetVision — Frontend Logic
+       ============================================================ */
 
     const API_BASE = 'http://localhost:8000';
     const ENDPOINTS = {
@@ -754,7 +756,9 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
       if (target) target.scrollIntoView({ behavior: 'smooth' });
     }
 
+    // =============================================================
     //  IMAGE DETECTION
+    // =============================================================
     let imageFile = null;
 
     function setupImageUpload() {
@@ -829,6 +833,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
           throw new Error(msg || `Server error ${res.status}`);
         }
 
+        const helmetCount = res.headers.get('X-Helmet-Count') || '0';
         const blob = await res.blob();
         const url  = URL.createObjectURL(blob);
         document.getElementById('image-result-container').innerHTML =
@@ -837,6 +842,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
         document.getElementById('image-result-meta').textContent = imageFile.name;
         document.getElementById('image-result-label').textContent = 'DETECTED';
         document.getElementById('image-result-stats').innerHTML = buildStatsBadges([
+          { label: 'Helmets Detected', value: helmetCount },
           { label: 'File',  value: imageFile.name },
           { label: 'Size',  value: formatFileSize(imageFile.size) },
           { label: 'Model', value: 'YOLOv8' }
@@ -856,7 +862,9 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
       }
     }
 
+    // =============================================================
     //  VIDEO DETECTION
+    // =============================================================
     let videoFile = null;
 
     function setupVideoUpload() {
@@ -948,12 +956,14 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
         progLbl.textContent  = 'Complete!';
 
         if (xhr.status >= 200 && xhr.status < 300) {
+          const helmetCount = xhr.getResponseHeader('X-Helmet-Count') || '0';
           const blob = new Blob([xhr.response], { type: 'video/mp4' });
           const url  = URL.createObjectURL(blob);
           document.getElementById('video-result-container').innerHTML =
             `<video id="video-result-video" src="${url}" controls style="width:100%;border-radius:6px;border:1px solid var(--border);"></video>`;
 
           document.getElementById('video-result-stats').innerHTML = buildStatsBadges([
+            { label: 'Helmets (Max/Frame)', value: helmetCount },
             { label: 'File',  value: videoFile.name },
             { label: 'Size',  value: formatFileSize(videoFile.size) },
             { label: 'Model', value: 'YOLOv8' }
@@ -1000,7 +1010,9 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
       xhr.send(form);
     }
 
+    // =============================================================
     //  WEBCAM DETECTION
+    // =============================================================
     let webcamStream = null;
 
     async function startWebcam() {
@@ -1063,6 +1075,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
             throw new Error(msg || `Server error ${res.status}`);
           }
 
+          const helmetCount = res.headers.get('X-Helmet-Count') || '0';
           const resultBlob = await res.blob();
 
           // Make sure server actually returned an image
@@ -1077,6 +1090,7 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
                   onerror="this.parentElement.innerHTML='<p style=color:red;padding:12px>Could not render image.</p>'">`;
 
           document.getElementById('webcam-result-stats').innerHTML = buildStatsBadges([
+            { label: 'Helmets Detected', value: helmetCount },
             { label: 'Source',     value: 'Webcam capture' },
             { label: 'Resolution', value: `${canvas.width}x${canvas.height}` },
             { label: 'Model',      value: 'YOLOv8' },
@@ -1104,7 +1118,9 @@ cd "D:\project - Copy (2)\helmet-detection"<!DOCTYPE html>
       document.getElementById('webcam-capture-btn').onclick = captureAndDetect;
     }
 
+    // =============================================================
     //  UTILITIES
+    // =============================================================
     function sendContact() {
       const name    = document.getElementById('contact-name').value;
       const email   = document.getElementById('contact-email').value;

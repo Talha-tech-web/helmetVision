@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express   = require('express');
 const multer    = require('multer');
@@ -35,6 +35,7 @@ app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type'],
+  exposedHeaders: ['X-Helmet-Count'],
 }));
 
 app.use(express.json({ limit: '10mb' }));
@@ -155,7 +156,13 @@ function runPython(inputPath, outputPath, mode = 'image', timeoutMs = IMAGE_TIME
       console.log(`\n[Python] Finished with exit code: ${exitCode}`);
 
       if (exitCode === 0) {
-        resolve({ stdout, stderr });
+        let helmetCount = 0;
+        const match = stdout.match(/\[HELMET_COUNT\]\s+(\d+)/);
+        if (match) {
+          helmetCount = parseInt(match[1], 10);
+        }
+        console.log(`[Python] Helmet count parsed: ${helmetCount}`);
+        resolve({ stdout, stderr, helmetCount });
       } else {
         // Extract the last meaningful error line from stderr
         const errLines = stderr.trim().split('\n').filter(l => l.trim());
@@ -231,12 +238,13 @@ async function handleImageDetection(req, res) {
   const outputPath = path.join(OUTPUTS_DIR, outputName);
 
   try {
-    await runPython(inputPath, outputPath, 'image', IMAGE_TIMEOUT_MS);
+    const pyResult = await runPython(inputPath, outputPath, 'image', IMAGE_TIMEOUT_MS);
 
     if (!fs.existsSync(outputPath)) {
       throw new Error('Detection ran but no output file was created. Check Python logs.');
     }
 
+    res.setHeader('X-Helmet-Count', pyResult.helmetCount || 0);
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Content-Disposition', `inline; filename="${outputName}"`);
     const imgStream = fs.createReadStream(outputPath);
@@ -274,7 +282,7 @@ async function handleVideoDetection(req, res) {
 
   try {
     // Use VIDEO_TIMEOUT_MS â€” video processing is much slower than images
-    await runPython(inputPath, outputPath, 'video', VIDEO_TIMEOUT_MS);
+    const pyResult = await runPython(inputPath, outputPath, 'video', VIDEO_TIMEOUT_MS);
 
     if (!fs.existsSync(outputPath)) {
       throw new Error('Detection ran but no output video was created. Check Python logs.');
@@ -283,6 +291,7 @@ async function handleVideoDetection(req, res) {
     const stat = fs.statSync(outputPath);
     console.log(`[Video] Output ready: ${(stat.size / 1024 / 1024).toFixed(1)} MB â†’ ${outputName}`);
 
+    res.setHeader('X-Helmet-Count', pyResult.helmetCount || 0);
     res.setHeader('Content-Type', 'video/mp4');
     res.setHeader('Content-Disposition', `inline; filename="${outputName}"`);
     res.setHeader('Content-Length', stat.size);
@@ -332,12 +341,13 @@ app.post('/detect/frame', uploadFrame.single('file'), async (req, res) => {
   const outputPath = path.join(OUTPUTS_DIR, outputName);
 
   try {
-    await runPython(inputPath, outputPath, 'frame', IMAGE_TIMEOUT_MS);
+    const pyResult = await runPython(inputPath, outputPath, 'frame', IMAGE_TIMEOUT_MS);
 
     if (!fs.existsSync(outputPath)) {
       throw new Error('Detection ran but no frame result was created.');
     }
 
+    res.setHeader('X-Helmet-Count', pyResult.helmetCount || 0);
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Content-Disposition', `inline; filename="${outputName}"`);
     const frameStream = fs.createReadStream(outputPath);

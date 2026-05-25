@@ -10,7 +10,7 @@ from ultralytics import YOLO
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH  = os.path.join(SCRIPT_DIR, "best.pt")
 
-# Class names — must match what the model was trained on
+# Class names — 
 CLASS_NAMES = ['With Helmet', 'Without Helmet']
 
 # Box colors (BGR format for OpenCV)
@@ -22,12 +22,15 @@ COLOR_ORANGE = (0, 165, 255)  # orange = corner accent
 MIN_CONFIDENCE = 0.30
 
 # YOLO inference image size
-INFER_SIZE_IMAGE = 640   # full quality for images
-INFER_SIZE_VIDEO = 416   # smaller = faster for video frames
+INFER_SIZE_IMAGE = 416   # balanced quality/speed for images
+INFER_SIZE_VIDEO = 320   # smaller = faster for video frames
+
+# Max dimension for video frames before inference (downscale large videos)
+MAX_VIDEO_DIM = 720
 
 # Process every Nth frame in video mode (1 = every frame, 2 = every other frame, etc.)
 # Higher value = much faster processing, slightly lower temporal accuracy
-FRAME_SKIP = 2
+FRAME_SKIP = 4
 
 # Corner-rect arm length as a fraction of the shorter box side
 CORNER_RATIO = 0.20
@@ -71,12 +74,13 @@ def draw_label(image, text, x, y, bg_color, text_color=(255, 255, 255),
 # ── Load Model ───
 
 def load_model():
-    """Load the YOLOv8 model from disk."""
+    """Load the YOLOv8 model from disk and fuse layers for speed."""
     if not os.path.exists(MODEL_PATH):
         print(f"[ERROR] Model file not found: {MODEL_PATH}", file=sys.stderr)
         sys.exit(1)
     print(f"[INFO] Loading model from: {MODEL_PATH}")
     model = YOLO(MODEL_PATH)
+    model.fuse()  # fuse Conv+BatchNorm layers → fewer ops per inference
     return model
 
 
@@ -87,6 +91,7 @@ def draw_detections(image, results):
     Draw bounding boxes and labels on the image for every detection found.
     Green = helmet worn  |  Red = no helmet
     """
+    helmet_count = 0
     for result in results:
         for box in result.boxes:
             x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -96,6 +101,9 @@ def draw_detections(image, results):
 
             if confidence < MIN_CONFIDENCE:
                 continue
+                
+            if class_id == 0:
+                helmet_count += 1
 
             color = COLOR_GREEN if class_id == 0 else COLOR_RED
 
@@ -106,7 +114,7 @@ def draw_detections(image, results):
             # Label above the box
             draw_label(image, f"{label}  {confidence:.2f}", x1, y1, color)
 
-    return image
+    return image, helmet_count
 
 
 # ── Image Detection 
@@ -119,7 +127,9 @@ def process_image(model, input_path, output_path):
         sys.exit(2)
 
     results = model(image, imgsz=INFER_SIZE_IMAGE, verbose=False)
-    image   = draw_detections(image, results)
+    image, helmet_count = draw_detections(image, results)
+    
+    print(f"[HELMET_COUNT] {helmet_count}", flush=True)
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     if not cv2.imwrite(output_path, image):
@@ -151,6 +161,18 @@ def process_video(model, input_path, output_path):
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
+    # Downscale large videos for speed — output will match this smaller size
+    scale = 1.0
+    out_w, out_h = width, height
+    if max(width, height) > MAX_VIDEO_DIM:
+        scale = MAX_VIDEO_DIM / max(width, height)
+        out_w = int(width * scale)
+        out_h = int(height * scale)
+        # Make dimensions even (required by most codecs)
+        out_w = out_w if out_w % 2 == 0 else out_w + 1
+        out_h = out_h if out_h % 2 == 0 else out_h + 1
+        print(f"[INFO] Downscaling {width}x{height} → {out_w}x{out_h} for speed")
+
     print(f"[INFO] Video: {width}x{height} @ {fps:.1f}fps  ({total_frames} frames)")
     print(f"[INFO] Processing every {FRAME_SKIP} frame(s) for speed…")
 
@@ -161,22 +183,30 @@ def process_video(model, input_path, output_path):
         temp_output,
         cv2.VideoWriter_fourcc(*"mp4v"),
         fps,
-        (width, height),
+        (out_w, out_h),
     )
 
     frame_count   = 0
     last_results  = []   # carry forward detections for skipped frames
+    max_helmet_count = 0
 
     while True:
         ok, frame = cap.read()
         if not ok:
             break
 
+        # Resize frame if video is large
+        if scale < 1.0:
+            frame = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
+
         # Only run YOLO inference on every Nth frame
         if frame_count % FRAME_SKIP == 0:
             last_results = model(frame, imgsz=INFER_SIZE_VIDEO, verbose=False)
 
-        annotated = draw_detections(frame.copy(), last_results)
+        annotated, helmet_count = draw_detections(frame.copy(), last_results)
+        if helmet_count > max_helmet_count:
+            max_helmet_count = helmet_count
+            
         writer.write(annotated)
         frame_count += 1
 
@@ -188,6 +218,7 @@ def process_video(model, input_path, output_path):
     cap.release()
     writer.release()
     print(f"[INFO] Raw video written ({frame_count} frames). Re-encoding for browser…")
+    print(f"[HELMET_COUNT] {max_helmet_count}", flush=True)
 
     if _re_encode_for_browser(temp_output, output_path):
         try:
